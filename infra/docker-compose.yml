@@ -1,0 +1,108 @@
+services:
+  # ── PostgreSQL ──────────────────────────────────────────────
+  # Checkpoints, task state, audit log, cost records.
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: aos
+      POSTGRES_USER: aos
+      POSTGRES_PASSWORD: aos
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aos -d aos"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ── NATS ────────────────────────────────────────────────────
+  # Unified backbone: JetStream task queues, KV state, Pub/Sub events.
+  # Replaces Redis + Celery.
+  nats:
+    image: nats:2.11-alpine
+    command: ["--config", "/etc/nats/nats.conf"]
+    ports:
+      - "4222:4222"   # Client connections
+      - "8222:8222"   # HTTP monitoring
+    volumes:
+      - natsdata:/data/nats
+      - ./nats.conf:/etc/nats/nats.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8222/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ── ChromaDB ────────────────────────────────────────────────
+  # Semantic long-term memory and RAG.
+  chromadb:
+    image: chromadb/chroma:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - chromadata:/chroma/chroma
+    environment:
+      ANONYMIZED_TELEMETRY: "false"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ── AOS Gateway (Rust) ───────────────────────────────────────
+  gateway:
+    build:
+      context: ..
+      dockerfile: gateway/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      NATS_URL: nats://nats:4222
+      PORT: "8080"
+      RUST_LOG: aos_gateway=info,tower_http=info
+    depends_on:
+      nats:
+        condition: service_healthy
+    profiles: ["app"]
+
+  # ── AOS Sidecar (Rust) ─────────────────────────────────────
+  sidecar:
+    build:
+      context: ..
+      dockerfile: sidecar/Dockerfile
+    environment:
+      NATS_URL: nats://nats:4222
+      IPC_SOCKET: /tmp/aos-sidecar.sock
+      RUST_LOG: aos_sidecar=info
+    volumes:
+      - ipc_socket:/tmp
+    depends_on:
+      nats:
+        condition: service_healthy
+    profiles: ["app"]
+
+  # ── AOS Orchestrator (Python) ──────────────────────────────
+  orchestrator:
+    build:
+      context: ../orchestrator
+      dockerfile: Dockerfile
+    environment:
+      IPC_SOCKET: /tmp/aos-sidecar.sock
+      MOCK_MODE: "true"
+    volumes:
+      - ipc_socket:/tmp
+    depends_on:
+      nats:
+        condition: service_healthy
+      chromadb:
+        condition: service_healthy
+    profiles: ["app"]
+
+volumes:
+  pgdata:
+  natsdata:
+  chromadata:
+  ipc_socket:

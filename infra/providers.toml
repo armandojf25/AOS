@@ -1,0 +1,31 @@
+# AOS Provider Configuration
+# Providers are tried in priority order. If a provider fails,
+# the system automatically falls back to the next one.
+
+[[providers]]
+name = "openai"
+model = "gpt-4o"
+priority = 1
+api_key_env = "AOS_OPENAI_API_KEY"
+timeout = 30.0
+
+[[providers]]
+name = "anthropic"
+model = "claude-sonnet-4-20250514"
+priority = 2
+api_key_env = "AOS_ANTHROPIC_API_KEY"
+fallback_on = ["timeout", "rate_limit", "error"]
+timeout = 30.0
+
+[[providers]]
+name = "ollama"
+model = "llama3.3"
+priority = 3
+base_url = "http://localhost:11434"
+fallback_on = ["all"]
+timeout = 60.0
+
+# Zero API keys mode:
+# If no API keys are detected, the system automatically uses a
+# deterministic mock provider that returns structured responses.
+# This allows the full pipeline to run for development and demos.
