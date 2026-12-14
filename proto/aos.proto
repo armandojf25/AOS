@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package aos.v1;
+
+// AOS Agent Orchestration Service — gRPC interface.
+//
+// Mirrors the REST API but over gRPC for internal service-to-service
+// communication and high-throughput clients.
+
+service AgentOrchestration {
+  // Create a new orchestration task.
+  rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
+
+  // Get the status of a task.
+  rpc GetTask(GetTaskRequest) returns (TaskStatus);
+
+  // List available agents.
+  rpc ListAgents(ListAgentsRequest) returns (ListAgentsResponse);
+
+  // Stream task events in real-time (server-streaming).
+  rpc StreamTaskEvents(StreamTaskEventsRequest) returns (stream TaskEvent);
+}
+
+message CreateTaskRequest {
+  string query = 1;
+  repeated string agents = 2;
+  map<string, string> metadata = 3;
+}
+
+message CreateTaskResponse {
+  string task_id = 1;
+  string status = 2;
+  string message = 3;
+}
+
+message GetTaskRequest {
+  string task_id = 1;
+}
+
+message TaskStatus {
+  string task_id = 1;
+  string status = 2;
+  string output = 3;
+  string error = 4;
+  string worker_id = 5;
+  string updated_at = 6;
+}
+
+message ListAgentsRequest {}
+
+message AgentInfo {
+  string name = 1;
+  string description = 2;
+  string status = 3;
+}
+
+message ListAgentsResponse {
+  repeated AgentInfo agents = 1;
+}
+
+message StreamTaskEventsRequest {
+  string task_id = 1;
+}
+
+message TaskEvent {
+  string event_type = 1;
+  string payload = 2;
+  string timestamp = 3;
+}
