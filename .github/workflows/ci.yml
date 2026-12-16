@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  rust:
+    name: Rust — lint, build, test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets --all-features
+
+      - name: Build
+        run: cargo build --all-targets
+
+      - name: Test
+        run: cargo test --all-targets
+
+  python:
+    name: Python — lint, test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: orchestrator
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --all-extras
+
+      - name: Ruff check
+        run: uv run ruff check src/ tests/
+
+      - name: Ruff format check
+        run: uv run ruff format --check src/ tests/
+
+      - name: Pytest
+        run: uv run pytest tests/ -v
+
+      - name: Eval suite (safety subset)
+        run: uv run pytest tests/test_evals.py -v --tb=short
+
+  docker:
+    name: Docker Compose — infrastructure health
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start infrastructure
+        working-directory: infra
+        run: docker compose up -d
+
+      - name: Wait for services
+        run: |
+          echo "Waiting for PostgreSQL..."
+          for i in $(seq 1 30); do
+            docker compose -f infra/docker-compose.yml exec -T postgres pg_isready -U aos -d aos && break
+            sleep 2
+          done
+
+          echo "Waiting for NATS..."
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8222/healthz && break
+            sleep 2
+          done
+
+          echo "Waiting for ChromaDB..."
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8000/api/v1/heartbeat && break
+            sleep 2
+          done
+
+      - name: Verify PostgreSQL schema
+        working-directory: infra
+        run: |
+          docker compose exec -T postgres psql -U aos -d aos -c "\dt" | grep tasks
+          docker compose exec -T postgres psql -U aos -d aos -c "\dt" | grep audit_log
+          docker compose exec -T postgres psql -U aos -d aos -c "\dt" | grep cost_records
+
+      - name: Verify NATS JetStream
+        run: |
+          curl -sf http://localhost:8222/jsz | grep -q "config"
+
+      - name: Verify ChromaDB
+        run: |
+          curl -sf http://localhost:8000/api/v1/heartbeat | grep -q "nanosecond heartbeat"
+
+      - name: Teardown
+        if: always()
+        working-directory: infra
+        run: docker compose down -v
