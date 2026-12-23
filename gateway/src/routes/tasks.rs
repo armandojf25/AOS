@@ -214,7 +214,7 @@ pub async fn stream_task_events(
             if payload.contains(&task_id) {
                 yield Event::default()
                     .event("task_event")
-                    .data(payload.into_owned());
+                    .data(payload.as_ref());
             }
         }
 

@@ -1,4 +1,5 @@
 //! AOS Worker Sidecar — NATS JetStream consumer that coordinates with Python.
+#![allow(dead_code)]
 
 mod events;
 mod ipc;

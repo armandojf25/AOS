@@ -61,18 +61,18 @@ pub async fn rate_limit_middleware(request: Request, next: Next) -> Response {
     // Extract the limiter from request extensions
     let limiter = request.extensions().get::<GlobalLimiter>().cloned();
 
-    if let Some(limiter) = limiter {
-        if limiter.check().is_err() {
-            return (
-                StatusCode::TOO_MANY_REQUESTS,
-                Json(ApiErrorBody {
-                    error: "rate limit exceeded".into(),
-                    code: "RATE_LIMITED",
-                    details: Some("too many requests — please retry after a short delay".into()),
-                }),
-            )
-                .into_response();
-        }
+    if let Some(limiter) = limiter
+        && limiter.check().is_err()
+    {
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            Json(ApiErrorBody {
+                error: "rate limit exceeded".into(),
+                code: "RATE_LIMITED",
+                details: Some("too many requests — please retry after a short delay".into()),
+            }),
+        )
+            .into_response();
     }
 
     next.run(request).await
