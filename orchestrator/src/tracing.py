@@ -34,28 +34,84 @@ MODEL_PRICING: dict[str, dict[str, float]] = {
 
 
 # ── OTel SDK integration ────────────────────────────────────
+#
+# Export destination is configured via standard OTel env vars:
+#
+#   OTEL_EXPORTER_OTLP_ENDPOINT   → OTLP endpoint (gRPC or HTTP)
+#   OTEL_EXPORTER_OTLP_HEADERS    → auth headers (e.g. "Api-Token=dt0c01.XXX" for Dynatrace,
+#                                    "DD-API-KEY=XXX" for Datadog)
+#   OTEL_EXPORTER_OTLP_PROTOCOL   → "grpc" (default) or "http/protobuf"
+#   OTEL_SERVICE_NAME              → defaults to "aos-orchestrator"
+#
+# Backend-specific setup:
+#
+#   Datadog:    endpoint=http://localhost:4317 (Datadog Agent with OTLP ingest)
+#   Dynatrace:  endpoint=https://{env}.live.dynatrace.com/api/v2/otlp
+#               headers="Api-Token=dt0c01.XXXXX"
+#   Jaeger:     endpoint=http://localhost:4317
+#   Console:    set AOS_OTEL_CONSOLE=1 (dev mode, prints spans to stdout)
+#
+# If no endpoint is set and AOS_OTEL_CONSOLE is not set, OTel is disabled
+# and the built-in RunTracer still records spans for cost accounting.
 
 _otel_tracer = None
 
 
 def _try_init_otel():
-    """Try to initialise the OpenTelemetry SDK. Returns a Tracer or None."""
+    """Initialise OpenTelemetry with OTLP exporter if configured.
+
+    Reads standard OTEL_EXPORTER_OTLP_* env vars. Falls back to
+    console exporter if AOS_OTEL_CONSOLE=1. Returns None if neither
+    is set — the built-in span recording still works without OTel.
+    """
     global _otel_tracer
     if _otel_tracer is not None:
         return _otel_tracer
+
+    import os
+
+    otlp_endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "")
+    console_mode = os.environ.get("AOS_OTEL_CONSOLE", "")
+    service_name = os.environ.get("OTEL_SERVICE_NAME", "aos-orchestrator")
+
+    if not otlp_endpoint and not console_mode:
+        logger.debug("OTel disabled (no OTEL_EXPORTER_OTLP_ENDPOINT or AOS_OTEL_CONSOLE)")
+        return None
+
     try:
         from opentelemetry import trace
         from opentelemetry.sdk.trace import TracerProvider
-        from opentelemetry.sdk.trace.export import SimpleSpanProcessor, ConsoleSpanExporter
+        from opentelemetry.sdk.trace.export import BatchSpanProcessor, SimpleSpanProcessor
+        from opentelemetry.sdk.resources import Resource
 
-        provider = TracerProvider()
-        provider.add_span_processor(SimpleSpanProcessor(ConsoleSpanExporter()))
+        resource = Resource.create({"service.name": service_name})
+        provider = TracerProvider(resource=resource)
+
+        if otlp_endpoint:
+            # OTLP exporter — works with Datadog Agent, Dynatrace, Jaeger, Grafana Tempo, etc.
+            # Protocol, headers, and endpoint are read from OTEL_EXPORTER_OTLP_* env vars
+            # automatically by the exporter.
+            protocol = os.environ.get("OTEL_EXPORTER_OTLP_PROTOCOL", "grpc")
+            if protocol == "http/protobuf":
+                from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+            else:
+                from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
+
+            exporter = OTLPSpanExporter()  # reads endpoint/headers from env
+            provider.add_span_processor(BatchSpanProcessor(exporter))
+            logger.info("OTel initialised → OTLP %s (%s)", protocol, otlp_endpoint)
+        else:
+            # Console exporter for local dev
+            from opentelemetry.sdk.trace.export import ConsoleSpanExporter
+            provider.add_span_processor(SimpleSpanProcessor(ConsoleSpanExporter()))
+            logger.info("OTel initialised → console exporter (dev mode)")
+
         trace.set_tracer_provider(provider)
         _otel_tracer = trace.get_tracer("aos.orchestrator", "0.1.0")
-        logger.info("OpenTelemetry SDK initialised (console exporter)")
         return _otel_tracer
-    except ImportError:
-        logger.info("OpenTelemetry SDK not installed — using built-in tracer")
+
+    except ImportError as e:
+        logger.warning("OTel SDK import failed (%s) — using built-in tracer only", e)
         return None
 
 
