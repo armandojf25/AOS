@@ -100,7 +100,8 @@ jobs:
 
           echo "Waiting for ChromaDB..."
           for i in $(seq 1 30); do
-            curl -sf http://localhost:8000/api/v1/heartbeat && break
+            (curl -sf http://localhost:8000/api/v2/heartbeat \
+              || curl -sf http://localhost:8000/api/v1/heartbeat) && break
             sleep 2
           done
 
@@ -117,7 +118,10 @@ jobs:
 
       - name: Verify ChromaDB
         run: |
-          curl -sf http://localhost:8000/api/v1/heartbeat
+          # ChromaDB >= 0.6 moved heartbeat to /api/v2/heartbeat;
+          # try both endpoints for forward-compatibility.
+          curl -sf http://localhost:8000/api/v2/heartbeat \
+            || curl -sf http://localhost:8000/api/v1/heartbeat
 
       - name: Teardown
         if: always()

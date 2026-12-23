@@ -39,7 +39,7 @@ services:
   # ── ChromaDB ────────────────────────────────────────────────
   # Semantic long-term memory and RAG.
   chromadb:
-    image: chromadb/chroma:latest
+    image: chromadb/chroma:0.6.3
     ports:
       - "8000:8000"
     volumes:
@@ -47,7 +47,7 @@ services:
     environment:
       ANONYMIZED_TELEMETRY: "false"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/api/v2/heartbeat || curl -f http://localhost:8000/api/v1/heartbeat"]
       interval: 5s
       timeout: 3s
       retries: 10
