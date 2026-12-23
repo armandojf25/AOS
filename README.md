@@ -71,7 +71,7 @@ LLM responses — add an API key when you want real model calls.
 You need Docker, Rust 1.83+, and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone https://github.com/OWNER/AOS.git && cd AOS
+git clone https://github.com/armandojf25/AOS.git && cd AOS
 make infra         # PostgreSQL + NATS + ChromaDB
 make dev           # Python deps
 make test          # all tests

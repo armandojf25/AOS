@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: aos
       POSTGRES_USER: aos
-      POSTGRES_PASSWORD: aos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aos_dev_only}
     ports:
       - "5432:5432"
     volumes:

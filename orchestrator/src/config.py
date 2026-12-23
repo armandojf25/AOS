@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     """AOS config. All fields overridable via AOS_ env prefix."""
 
     # Database
-    database_url: str = "postgresql://aos:aos@localhost:5432/aos"
+    database_url: str = "postgresql://aos:aos_dev_only@localhost:5432/aos"
 
     # NATS
     nats_url: str = "nats://localhost:4222"

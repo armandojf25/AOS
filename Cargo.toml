@@ -6,7 +6,7 @@ members = ["gateway", "sidecar"]
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-repository = "https://github.com/BMad/AOS"
+repository = "https://github.com/armandojf25/AOS"
 
 [workspace.dependencies]
 tokio = { version = "1", features = ["full"] }
