@@ -46,7 +46,7 @@ LLM responses — add an API key when you want real model calls.
   ┌─────▼─────┐  ┌──────────┐  ┌─────────────▼──────────┐
   │ PostgreSQL │  │ ChromaDB │  │ OpenTelemetry GenAI     │
   │ checkpoints│  │ semantic │  │ traces + cost accounting│
-  │ audit+cost │  │ memory   │  │ → Langfuse              │
+  │ audit+cost │  │ memory   │  │ → OTLP (see below)     │
   └────────────┘  └──────────┘  └─────────────────────────┘
 ```
 
@@ -63,7 +63,7 @@ LLM responses — add an API key when you want real model calls.
 ## Stack
 
 **Python side:** LangGraph, OpenAI/Anthropic/Ollama, ChromaDB, OpenTelemetry, Streamlit
-**Rust side:** Axum, Tower, async-nats, Tokio, Tonic (gRPC)
+**Rust side:** Axum, Tower, async-nats, Tokio, Tonic (gRPC), tracing-opentelemetry
 **Infrastructure:** NATS JetStream, PostgreSQL, Docker Compose
 
 ## Getting started
@@ -86,6 +86,103 @@ cd orchestrator && uv run python -m src "Research AI agents"
 ```
 
 No API keys needed — runs in mock mode by default. Set `OPENAI_API_KEY` for real models.
+
+## Observability
+
+Both the Rust gateway and the Python orchestrator export traces via
+[OpenTelemetry](https://opentelemetry.io/) using the OTLP protocol.
+The backend is chosen entirely through env vars — no code changes needed.
+
+**Without any env vars** tracing still works internally (cost accounting,
+span records), it just doesn't export anywhere.
+
+### Datadog
+
+The [Datadog Agent](https://docs.datadoghq.com/opentelemetry/otlp_ingest_in_the_agent/)
+receives OTLP directly on port 4317 when `otlp_config.receiver` is enabled.
+
+```bash
+# datadog-agent config (datadog.yaml)
+#   otlp_config:
+#     receiver:
+#       protocols:
+#         grpc:
+#           endpoint: 0.0.0.0:4317
+
+export OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:4317"
+export OTEL_SERVICE_NAME="aos-gateway"   # or aos-orchestrator
+
+cargo run --bin aos-gateway
+```
+
+Traces appear in Datadog APM → Traces, with `gen_ai.*` attributes on each span.
+
+### Dynatrace
+
+Dynatrace accepts OTLP over HTTP with an API token
+([docs](https://docs.dynatrace.com/docs/extend-dynatrace/opentelemetry/getting-started/otlp-export)).
+
+```bash
+export OTEL_EXPORTER_OTLP_ENDPOINT="https://{your-env-id}.live.dynatrace.com/api/v2/otlp"
+export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Api-Token dt0c01.XXXXXXXX"
+export OTEL_EXPORTER_OTLP_PROTOCOL="http/protobuf"
+export OTEL_SERVICE_NAME="aos-gateway"
+
+cargo run --bin aos-gateway
+```
+
+### Jaeger (local dev)
+
+```bash
+# Start Jaeger with OTLP ingest
+docker run -d --name jaeger \
+  -p 4317:4317 \
+  -p 16686:16686 \
+  jaegertracing/jaeger:2 \
+  --set receivers.otlp.protocols.grpc.endpoint=0.0.0.0:4317
+
+export OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:4317"
+cargo run --bin aos-gateway
+# UI at http://localhost:16686
+```
+
+### Grafana Tempo
+
+```bash
+export OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:4317"
+cargo run --bin aos-gateway
+# Traces visible in Grafana → Explore → Tempo
+```
+
+### Console (dev/debug)
+
+Prints every span to stdout as JSON — useful for quick debugging.
+
+```bash
+export AOS_OTEL_CONSOLE=1
+cd orchestrator && uv run python -m src "test query"
+```
+
+### Env var reference
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | *(unset)* | OTLP collector endpoint. Enables export. |
+| `OTEL_EXPORTER_OTLP_HEADERS` | *(unset)* | Auth headers (e.g. `Authorization=Api-Token ...`) |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `grpc` | `grpc` or `http/protobuf` |
+| `OTEL_SERVICE_NAME` | `aos-gateway` / `aos-orchestrator` | Service name in traces |
+| `AOS_OTEL_CONSOLE` | *(unset)* | Set to `1` for console span output (Python only) |
+
+### What gets exported
+
+Each agent run produces a trace with GenAI semantic convention spans:
+
+- `invoke_workflow` — full graph execution
+- `invoke_agent` — per-agent (supervisor, researcher, coder, writer, reviewer)
+- `chat` — each LLM call with `gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`
+- `execute_tool` — tool calls (MCP, WASM plugins)
+
+Cost is computed from token counts using the pricing table in `tracing.py`.
 
 ## Layout
 
