@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from src.plugins.types import PluginManifest, PluginResult, PluginStatus
+from src.plugins.types import PluginManifest, PluginStatus
 
 logger = logging.getLogger(__name__)
 

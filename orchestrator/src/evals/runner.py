@@ -29,7 +29,6 @@ class EvalRunner:
 
         try:
             from src.graph import compile_graph
-            from src.models import MockChatModel
 
             graph = compile_graph()
             state = graph.invoke({"query": task.query})

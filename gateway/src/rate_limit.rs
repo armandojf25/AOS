@@ -7,16 +7,16 @@
 //! Uses the `governor` crate for a lock-free, atomic rate limiter.
 
 use axum::{
+    Json,
     extract::Request,
     http::StatusCode,
     middleware::Next,
     response::{IntoResponse, Response},
-    Json,
 };
 use governor::{
+    Quota, RateLimiter,
     clock::DefaultClock,
     state::{InMemoryState, NotKeyed},
-    Quota, RateLimiter,
 };
 use std::num::NonZeroU32;
 use std::sync::Arc;
@@ -54,18 +54,12 @@ pub async fn rate_limit_middleware(request: Request, next: Next) -> Response {
     let path = request.uri().path();
 
     // Exempt health, docs, and swagger from rate limiting
-    if path == "/health"
-        || path.starts_with("/swagger-ui")
-        || path.starts_with("/api-docs")
-    {
+    if path == "/health" || path.starts_with("/swagger-ui") || path.starts_with("/api-docs") {
         return next.run(request).await;
     }
 
     // Extract the limiter from request extensions
-    let limiter = request
-        .extensions()
-        .get::<GlobalLimiter>()
-        .cloned();
+    let limiter = request.extensions().get::<GlobalLimiter>().cloned();
 
     if let Some(limiter) = limiter {
         if limiter.check().is_err() {
@@ -100,8 +94,8 @@ mod tests {
     #[test]
     fn limiter_rejects_after_burst_exhausted() {
         // Tiny limiter: 1 req/sec, burst of 1
-        let quota = Quota::per_second(NonZeroU32::new(1).unwrap())
-            .allow_burst(NonZeroU32::new(1).unwrap());
+        let quota =
+            Quota::per_second(NonZeroU32::new(1).unwrap()).allow_burst(NonZeroU32::new(1).unwrap());
         let limiter = RateLimiter::direct(quota);
 
         // First request succeeds

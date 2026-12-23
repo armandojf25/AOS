@@ -132,20 +132,14 @@ impl AosGrpcService {
     pub async fn get_task(&self, request: GetTaskRequest) -> Result<TaskStatus, Status> {
         let key = format!("task.{}", request.task_id);
 
-        let entry = self
-            .state
-            .kv_tasks
-            .get(&key)
-            .await
-            .map_err(|e| {
-                warn!(task_id = %request.task_id, error = %e, "gRPC: KV lookup failed");
-                Status::not_found(format!("task {} not found", request.task_id))
-            })?;
+        let entry = self.state.kv_tasks.get(&key).await.map_err(|e| {
+            warn!(task_id = %request.task_id, error = %e, "gRPC: KV lookup failed");
+            Status::not_found(format!("task {} not found", request.task_id))
+        })?;
 
         match entry {
             Some(value) => {
-                let parsed: serde_json::Value =
-                    serde_json::from_slice(&value).unwrap_or_default();
+                let parsed: serde_json::Value = serde_json::from_slice(&value).unwrap_or_default();
 
                 Ok(TaskStatus {
                     task_id: request.task_id,
@@ -223,9 +217,21 @@ mod tests {
     fn list_agents_returns_three() {
         let resp = ListAgentsResponse {
             agents: vec![
-                AgentInfo { name: "a".into(), description: "".into(), status: "available".into() },
-                AgentInfo { name: "b".into(), description: "".into(), status: "available".into() },
-                AgentInfo { name: "c".into(), description: "".into(), status: "available".into() },
+                AgentInfo {
+                    name: "a".into(),
+                    description: "".into(),
+                    status: "available".into(),
+                },
+                AgentInfo {
+                    name: "b".into(),
+                    description: "".into(),
+                    status: "available".into(),
+                },
+                AgentInfo {
+                    name: "c".into(),
+                    description: "".into(),
+                    status: "available".into(),
+                },
             ],
         };
         assert_eq!(resp.agents.len(), 3);

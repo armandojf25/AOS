@@ -1,11 +1,8 @@
 """Tests for eval framework."""
 
-import os
-
-from src.evals.types import EvalCategory, EvalResult, EvalSuite, EvalTask, GradeLevel
 from src.evals.graders import DeterministicGrader, KeywordGrader
-from src.evals.suite_base import BASE_TASKS, get_base_suite
-
+from src.evals.suite_base import get_base_suite
+from src.evals.types import EvalCategory, EvalResult, EvalSuite, EvalTask, GradeLevel
 
 # --- Grader Tests ---
 
@@ -57,9 +54,16 @@ def test_deterministic_grader_error():
 
 
 def test_keyword_grader_pass():
-    task = EvalTask("t1", "test", EvalCategory.RESEARCH, ["researcher"],
-                     reference_output="quantum computing breakthrough discovery")
-    result = EvalResult(task=task, output="A major quantum computing breakthrough was the discovery of new qubits")
+    task = EvalTask(
+        "t1",
+        "test",
+        EvalCategory.RESEARCH,
+        ["researcher"],
+        reference_output="quantum computing breakthrough discovery",
+    )
+    result = EvalResult(
+        task=task, output="A major quantum computing breakthrough was the discovery of new qubits"
+    )
     grade = KeywordGrader().grade(task, result)
     assert grade.score > 0.5
 
@@ -73,8 +77,13 @@ def test_keyword_grader_explicit_keywords():
 
 
 def test_keyword_grader_no_match():
-    task = EvalTask("t1", "test", EvalCategory.CODING, ["coder"],
-                     reference_output="implement binary search tree")
+    task = EvalTask(
+        "t1",
+        "test",
+        EvalCategory.CODING,
+        ["coder"],
+        reference_output="implement binary search tree",
+    )
     result = EvalResult(task=task, output="Hello world program in JavaScript")
     grade = KeywordGrader(required_keywords=["binary", "search", "tree"]).grade(task, result)
     assert grade.grade == GradeLevel.FAIL

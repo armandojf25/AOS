@@ -43,9 +43,8 @@ async def researcher_node(state: AgentState) -> dict:
     if ctx.has_context:
         parts = [e.get("content", "") for e in ctx.semantic_entries[:3]]
         if parts:
-            context_block = (
-                "\n\nRelevant context from previous sessions:\n"
-                + "\n".join(f"- {p}" for p in parts)
+            context_block = "\n\nRelevant context from previous sessions:\n" + "\n".join(
+                f"- {p}" for p in parts
             )
 
     messages = [

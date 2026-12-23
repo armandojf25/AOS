@@ -4,7 +4,7 @@
 //! Works with Datadog Agent, Dynatrace, Jaeger, Grafana Tempo — anything OTLP.
 //! When the env var is absent, falls back to stdout JSON logs only.
 
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
+use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
 /// Initialise tracing. Call once at startup.
 pub fn init() {
@@ -38,21 +38,16 @@ fn try_init_otlp(env_filter: EnvFilter) -> Result<(), Box<dyn std::error::Error>
     use opentelemetry::KeyValue;
     use opentelemetry::trace::TracerProvider as _;
     use opentelemetry_otlp::SpanExporter;
-    use opentelemetry_sdk::trace::TracerProvider;
-    use opentelemetry_sdk::runtime::Tokio;
     use opentelemetry_sdk::Resource;
+    use opentelemetry_sdk::runtime::Tokio;
+    use opentelemetry_sdk::trace::TracerProvider;
     use tracing_opentelemetry::OpenTelemetryLayer;
 
-    let service_name = std::env::var("OTEL_SERVICE_NAME")
-        .unwrap_or_else(|_| "aos-gateway".into());
+    let service_name = std::env::var("OTEL_SERVICE_NAME").unwrap_or_else(|_| "aos-gateway".into());
 
-    let resource = Resource::new(vec![
-        KeyValue::new("service.name", service_name),
-    ]);
+    let resource = Resource::new(vec![KeyValue::new("service.name", service_name)]);
 
-    let exporter = SpanExporter::builder()
-        .with_tonic()
-        .build()?;
+    let exporter = SpanExporter::builder().with_tonic().build()?;
 
     let provider = TracerProvider::builder()
         .with_resource(resource)

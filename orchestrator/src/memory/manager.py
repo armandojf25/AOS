@@ -16,8 +16,8 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from src.memory.working import WorkingMemory
 from src.memory.semantic import SemanticMemory
+from src.memory.working import WorkingMemory
 
 logger = logging.getLogger(__name__)
 
@@ -141,14 +141,22 @@ class MemoryManager:
     def _summarize(self, text: str) -> str:
         """Summarize text using the LLM if available, else extractive."""
         try:
-            from src.models import get_chat_model
             from langchain_core.messages import HumanMessage, SystemMessage
 
+            from src.models import get_chat_model
+
             model = get_chat_model()
-            resp = model.invoke([
-                SystemMessage(content="Summarize the following agent outputs into a concise paragraph. Keep key facts and findings."),
-                HumanMessage(content=text[:3000]),
-            ])
+            resp = model.invoke(
+                [
+                    SystemMessage(
+                        content=(
+                            "Summarize the following agent outputs "
+                            "into a concise paragraph. Keep key facts."
+                        )
+                    ),
+                    HumanMessage(content=text[:3000]),
+                ]
+            )
             return resp.content if isinstance(resp.content, str) else str(resp.content)
         except Exception as e:
             logger.debug("LLM summarization failed (%s), using extractive fallback", e)

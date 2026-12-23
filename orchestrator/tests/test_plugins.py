@@ -1,8 +1,8 @@
 """Tests for WASM plugin system."""
 
-from src.plugins.types import PluginManifest, PluginPermission, PluginResult, PluginStatus
 from src.plugins.registry import PluginRegistry
 from src.plugins.sandbox import PluginSandbox
+from src.plugins.types import PluginManifest, PluginPermission, PluginResult, PluginStatus
 
 
 def make_manifest(name: str = "test-plugin", version: str = "1.0.0") -> PluginManifest:

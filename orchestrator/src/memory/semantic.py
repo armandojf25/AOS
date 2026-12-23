@@ -92,17 +92,25 @@ class SemanticMemory:
             self._collection.upsert(
                 ids=[entry.doc_id],
                 documents=[entry.content],
-                metadatas=[{
-                    "agent_name": agent_name,
-                    "domain": domain,
-                    "timestamp": str(entry.timestamp),
-                    **(metadata or {}),
-                }],
+                metadatas=[
+                    {
+                        "agent_name": agent_name,
+                        "domain": domain,
+                        "timestamp": str(entry.timestamp),
+                        **(metadata or {}),
+                    }
+                ],
             )
         else:
             self._fallback[entry.doc_id] = entry
 
-        logger.debug("Semantic memory ADD: %s (%s/%s) [chroma=%s]", entry.doc_id, agent_name, domain, self.uses_chromadb)
+        logger.debug(
+            "Semantic memory ADD: %s (%s/%s) [chroma=%s]",
+            entry.doc_id,
+            agent_name,
+            domain,
+            self.uses_chromadb,
+        )
         return entry
 
     # ── Search ───────────────────────────────────────────────
@@ -114,7 +122,7 @@ class SemanticMemory:
         domain: str | None = None,
         top_k: int = 5,
     ) -> list[SemanticEntry]:
-        """Search for similar documents using vector similarity (ChromaDB) or keyword overlap (fallback)."""
+        """Search for similar documents via ChromaDB or keyword fallback."""
         if self._collection is not None:
             return self._search_chroma(query, agent_name, domain, top_k)
         return self._search_fallback(query, agent_name, domain, top_k)
@@ -152,14 +160,16 @@ class SemanticMemory:
                 distance = results["distances"][0][i] if results["distances"] else 1.0
                 similarity = max(0.0, 1.0 - distance)  # cosine distance → similarity
 
-                entries.append(SemanticEntry(
-                    doc_id=doc_id,
-                    content=content,
-                    agent_name=meta.get("agent_name", ""),
-                    domain=meta.get("domain", "general"),
-                    metadata=meta,
-                    similarity=similarity,
-                ))
+                entries.append(
+                    SemanticEntry(
+                        doc_id=doc_id,
+                        content=content,
+                        agent_name=meta.get("agent_name", ""),
+                        domain=meta.get("domain", "general"),
+                        metadata=meta,
+                        similarity=similarity,
+                    )
+                )
         return entries
 
     def _search_fallback(

@@ -41,8 +41,8 @@ def test_find_by_capability():
 
 def test_get_best_instance():
     reg = AgentRegistry()
-    a1 = reg.register("a1", "researcher", "v1", version=AgentVersion(1, 0, 0))
-    a2 = reg.register("a2", "researcher", "v2", version=AgentVersion(2, 0, 0))
+    reg.register("a1", "researcher", "v1", version=AgentVersion(1, 0, 0))
+    reg.register("a2", "researcher", "v2", version=AgentVersion(2, 0, 0))
     best = reg.get_best_instance("researcher")
     assert best is not None
 

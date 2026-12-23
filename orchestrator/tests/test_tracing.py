@@ -1,6 +1,6 @@
 """Tests for OpenTelemetry-style tracing and cost accounting."""
 
-from src.tracing import MODEL_PRICING, RunTracer, SpanRecord
+from src.tracing import RunTracer, SpanRecord
 
 
 def test_span_cost_calculation():
@@ -59,17 +59,21 @@ def test_tracer_records_spans():
 def test_tracer_cost_by_agent():
     tracer = RunTracer("test-trace-2")
     with tracer.span("chat", "s1", **{"gen_ai.agent.name": "supervisor"}) as s:
-        s.attributes.update({
-            "gen_ai.request.model": "gpt-4o",
-            "gen_ai.usage.input_tokens": 100,
-            "gen_ai.usage.output_tokens": 50,
-        })
+        s.attributes.update(
+            {
+                "gen_ai.request.model": "gpt-4o",
+                "gen_ai.usage.input_tokens": 100,
+                "gen_ai.usage.output_tokens": 50,
+            }
+        )
     with tracer.span("chat", "r1", **{"gen_ai.agent.name": "researcher"}) as s:
-        s.attributes.update({
-            "gen_ai.request.model": "gpt-4o",
-            "gen_ai.usage.input_tokens": 200,
-            "gen_ai.usage.output_tokens": 100,
-        })
+        s.attributes.update(
+            {
+                "gen_ai.request.model": "gpt-4o",
+                "gen_ai.usage.input_tokens": 200,
+                "gen_ai.usage.output_tokens": 100,
+            }
+        )
 
     trace = tracer.finish()
     by_agent = trace.cost_by_agent()
@@ -81,17 +85,21 @@ def test_tracer_cost_by_agent():
 def test_tracer_cost_by_model():
     tracer = RunTracer("test-trace-3")
     with tracer.span("chat", "s1") as s:
-        s.attributes.update({
-            "gen_ai.request.model": "gpt-4o",
-            "gen_ai.usage.input_tokens": 100,
-            "gen_ai.usage.output_tokens": 50,
-        })
+        s.attributes.update(
+            {
+                "gen_ai.request.model": "gpt-4o",
+                "gen_ai.usage.input_tokens": 100,
+                "gen_ai.usage.output_tokens": 50,
+            }
+        )
     with tracer.span("chat", "s2") as s:
-        s.attributes.update({
-            "gen_ai.request.model": "mock-deterministic",
-            "gen_ai.usage.input_tokens": 100,
-            "gen_ai.usage.output_tokens": 50,
-        })
+        s.attributes.update(
+            {
+                "gen_ai.request.model": "mock-deterministic",
+                "gen_ai.usage.input_tokens": 100,
+                "gen_ai.usage.output_tokens": 50,
+            }
+        )
 
     trace = tracer.finish()
     by_model = trace.cost_by_model()

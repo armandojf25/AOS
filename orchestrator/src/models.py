@@ -5,8 +5,6 @@ from __future__ import annotations
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage
 
-from src.config import settings
-
 
 class MockChatModel(BaseChatModel):
     """Deterministic mock LLM for zero-API-key development.

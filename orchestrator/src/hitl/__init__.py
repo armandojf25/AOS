@@ -6,13 +6,13 @@ Provides:
 - LangGraph interrupt integration
 """
 
-from src.hitl.classifier import SensitivityClassifier, SensitivityLevel
 from src.hitl.approvals import ApprovalQueue, ApprovalRequest, ApprovalStatus
+from src.hitl.classifier import SensitivityClassifier, SensitivityLevel
 
 __all__ = [
-    "SensitivityClassifier",
-    "SensitivityLevel",
     "ApprovalQueue",
     "ApprovalRequest",
     "ApprovalStatus",
+    "SensitivityClassifier",
+    "SensitivityLevel",
 ]

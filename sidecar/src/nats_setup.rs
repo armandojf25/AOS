@@ -54,8 +54,7 @@ pub async fn ensure_streams(js: &jetstream::Context) -> Result<()> {
 }
 
 /// Ensure the durable pull consumer exists on the AGENT_TASKS stream.
-pub async fn ensure_consumer(js: &jetstream::Context) -> Result<jetstream::consumer::PullConsumer>
-{
+pub async fn ensure_consumer(js: &jetstream::Context) -> Result<jetstream::consumer::PullConsumer> {
     let stream = js.get_stream(STREAM_AGENT_TASKS).await?;
 
     let consumer_config = jetstream::consumer::pull::Config {

@@ -1,6 +1,6 @@
 //! Cost accounting endpoint — reads accumulated cost data from NATS KV.
 
-use axum::{extract::State, Json};
+use axum::{Json, extract::State};
 use serde::Serialize;
 use std::sync::Arc;
 use tracing::warn;
@@ -56,15 +56,12 @@ pub struct ModelCost {
     ),
     tag = "costs"
 )]
-pub async fn get_costs(
-    State(state): State<Arc<AppState>>,
-) -> Result<Json<CostSummary>, ApiError> {
+pub async fn get_costs(State(state): State<Arc<AppState>>) -> Result<Json<CostSummary>, ApiError> {
     // Read aggregate totals
     let (total_cost, total_input, total_output, task_count) =
         match state.kv_costs.get("totals").await {
             Ok(Some(entry)) => {
-                let v: serde_json::Value =
-                    serde_json::from_slice(&entry).unwrap_or_default();
+                let v: serde_json::Value = serde_json::from_slice(&entry).unwrap_or_default();
                 (
                     v["total_cost_usd"].as_f64().unwrap_or(0.0),
                     v["total_input_tokens"].as_u64().unwrap_or(0),
@@ -96,8 +93,7 @@ pub async fn get_costs(
                 continue;
             }
             if let Ok(Some(entry)) = state.kv_costs.get(key).await {
-                let v: serde_json::Value =
-                    serde_json::from_slice(&entry).unwrap_or_default();
+                let v: serde_json::Value = serde_json::from_slice(&entry).unwrap_or_default();
 
                 // Per-agent breakdown
                 if let Some(agents) = v.get("agents").and_then(|a| a.as_object()) {
@@ -121,12 +117,14 @@ pub async fn get_costs(
 
     let by_agent: Vec<AgentCost> = agent_costs
         .into_iter()
-        .map(|(agent, (cost_usd, input_tokens, output_tokens))| AgentCost {
-            agent,
-            cost_usd,
-            input_tokens,
-            output_tokens,
-        })
+        .map(
+            |(agent, (cost_usd, input_tokens, output_tokens))| AgentCost {
+                agent,
+                cost_usd,
+                input_tokens,
+                output_tokens,
+            },
+        )
         .collect();
 
     let by_model: Vec<ModelCost> = model_costs

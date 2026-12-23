@@ -1,7 +1,7 @@
 """Tests for counterfactual replay system."""
 
 from src.replay.engine import ReplayEngine
-from src.replay.types import Checkpoint, ComparisonReport, ReplayResult
+from src.replay.types import ComparisonReport, ReplayResult
 
 
 def test_capture_checkpoint():

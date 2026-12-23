@@ -2,9 +2,8 @@
 
 import time
 
-from src.hitl.classifier import ClassificationResult, SensitivityClassifier, SensitivityLevel
 from src.hitl.approvals import ApprovalQueue, ApprovalStatus
-
+from src.hitl.classifier import SensitivityClassifier, SensitivityLevel
 
 # --- Classifier Tests ---
 

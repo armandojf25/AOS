@@ -14,9 +14,10 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, Generator
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -80,9 +81,9 @@ def _try_init_otel():
 
     try:
         from opentelemetry import trace
+        from opentelemetry.sdk.resources import Resource
         from opentelemetry.sdk.trace import TracerProvider
         from opentelemetry.sdk.trace.export import BatchSpanProcessor, SimpleSpanProcessor
-        from opentelemetry.sdk.resources import Resource
 
         resource = Resource.create({"service.name": service_name})
         provider = TracerProvider(resource=resource)
@@ -103,6 +104,7 @@ def _try_init_otel():
         else:
             # Console exporter for local dev
             from opentelemetry.sdk.trace.export import ConsoleSpanExporter
+
             provider.add_span_processor(SimpleSpanProcessor(ConsoleSpanExporter()))
             logger.info("OTel initialised → console exporter (dev mode)")
 
@@ -259,6 +261,7 @@ class RunTracer:
             record.status = "ok"
             if otel_span is not None:
                 from opentelemetry.trace import StatusCode
+
                 otel_span.set_status(StatusCode.OK)
         except Exception as e:
             record.status = "error"
@@ -266,6 +269,7 @@ class RunTracer:
             record.attributes["error.type"] = type(e).__name__
             if otel_span is not None:
                 from opentelemetry.trace import StatusCode
+
                 otel_span.set_status(StatusCode.ERROR, str(e))
             raise
         finally:

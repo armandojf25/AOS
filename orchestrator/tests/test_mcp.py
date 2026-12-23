@@ -1,6 +1,6 @@
 """Tests for MCP Server — spec conformance."""
 
-from src.mcp.server import MCPServer, MCP_PROTOCOL_VERSION, AGENT_TOOLS, MCP_RESOURCES
+from src.mcp.server import AGENT_TOOLS, MCP_PROTOCOL_VERSION, MCP_RESOURCES, MCPServer
 from src.mcp.types import MCPRequest, MCPResponse
 
 
@@ -63,15 +63,21 @@ class TestMCPToolsList:
 class TestMCPToolsCall:
     def test_call_valid_tool(self, monkeypatch):
         """tools/call invokes the real LangGraph pipeline."""
-        monkeypatch.setattr("src.models.settings.mock_mode", True)
+        monkeypatch.setattr("src.config.settings.mock_mode", True)
         from src.models import MockChatModel
+
         MockChatModel._review_call_count = 100  # auto-approve
 
         server = MCPServer()
-        resp = server.handle_request(make_request("tools/call", {
-            "name": "research_agent",
-            "arguments": {"query": "What is LangGraph?"},
-        }))
+        resp = server.handle_request(
+            make_request(
+                "tools/call",
+                {
+                    "name": "research_agent",
+                    "arguments": {"query": "What is LangGraph?"},
+                },
+            )
+        )
         assert resp.error_data is None
         assert resp.result["isError"] is False
         text = resp.result["content"][0]["text"]
@@ -80,30 +86,46 @@ class TestMCPToolsCall:
 
     def test_call_invalid_tool(self):
         server = MCPServer()
-        resp = server.handle_request(make_request("tools/call", {
-            "name": "nonexistent_tool",
-            "arguments": {},
-        }))
+        resp = server.handle_request(
+            make_request(
+                "tools/call",
+                {
+                    "name": "nonexistent_tool",
+                    "arguments": {},
+                },
+            )
+        )
         assert resp.error_data is not None
 
     def test_call_missing_query(self):
         server = MCPServer()
-        resp = server.handle_request(make_request("tools/call", {
-            "name": "research_agent",
-            "arguments": {},
-        }))
+        resp = server.handle_request(
+            make_request(
+                "tools/call",
+                {
+                    "name": "research_agent",
+                    "arguments": {},
+                },
+            )
+        )
         assert resp.error_data is not None
 
     def test_call_orchestrate(self, monkeypatch):
-        monkeypatch.setattr("src.models.settings.mock_mode", True)
+        monkeypatch.setattr("src.config.settings.mock_mode", True)
         from src.models import MockChatModel
+
         MockChatModel._review_call_count = 100
 
         server = MCPServer()
-        resp = server.handle_request(make_request("tools/call", {
-            "name": "orchestrate",
-            "arguments": {"query": "Build a web scraper"},
-        }))
+        resp = server.handle_request(
+            make_request(
+                "tools/call",
+                {
+                    "name": "orchestrate",
+                    "arguments": {"query": "Build a web scraper"},
+                },
+            )
+        )
         assert resp.error_data is None
         assert resp.result["_meta"]["agents_used"]  # supervisor assigned agents
 
@@ -143,12 +165,14 @@ class TestMCPErrors:
 
 class TestMCPTypes:
     def test_request_from_dict(self):
-        req = MCPRequest.from_dict({
-            "jsonrpc": "2.0",
-            "id": 42,
-            "method": "tools/list",
-            "params": {},
-        })
+        req = MCPRequest.from_dict(
+            {
+                "jsonrpc": "2.0",
+                "id": 42,
+                "method": "tools/list",
+                "params": {},
+            }
+        )
         assert req.id == 42
         assert req.method == "tools/list"
 

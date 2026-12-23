@@ -15,9 +15,8 @@ use aos_gateway::routes::{agents, costs, health, tasks};
 use aos_gateway::state::AppState;
 
 use axum::{
-    middleware,
+    Extension, Router, middleware,
     routing::{get, post},
-    Extension, Router,
 };
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -102,12 +101,14 @@ async fn main() -> anyhow::Result<()> {
 
     let addr = SocketAddr::from(([0, 0, 0, 0], port));
     tracing::info!("AOS Gateway listening on {addr}");
-    tracing::info!(
-        "  Swagger UI: http://{addr}/swagger-ui",
-    );
+    tracing::info!("  Swagger UI: http://{addr}/swagger-ui",);
     tracing::info!(
         "  Auth: {}",
-        if std::env::var("AOS_JWT_SECRET").is_ok() { "JWT enabled" } else { "disabled (set AOS_JWT_SECRET to enable)" }
+        if std::env::var("AOS_JWT_SECRET").is_ok() {
+            "JWT enabled"
+        } else {
+            "disabled (set AOS_JWT_SECRET to enable)"
+        }
     );
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
@@ -198,10 +199,7 @@ mod tests {
 
     #[tokio::test]
     async fn agents_list_returns_known_agents() {
-        let app = Router::new().route(
-            "/api/v1/agents",
-            get(agents::list_agents),
-        );
+        let app = Router::new().route("/api/v1/agents", get(agents::list_agents));
         let response = app
             .oneshot(
                 Request::builder()
@@ -220,10 +218,7 @@ mod tests {
         let agents = json["agents"].as_array().unwrap();
         assert_eq!(agents.len(), 3);
 
-        let names: Vec<&str> = agents
-            .iter()
-            .map(|a| a["name"].as_str().unwrap())
-            .collect();
+        let names: Vec<&str> = agents.iter().map(|a| a["name"].as_str().unwrap()).collect();
         assert!(names.contains(&"researcher"));
         assert!(names.contains(&"coder"));
         assert!(names.contains(&"writer"));
@@ -231,10 +226,7 @@ mod tests {
 
     #[tokio::test]
     async fn agents_all_have_available_status() {
-        let app = Router::new().route(
-            "/api/v1/agents",
-            get(agents::list_agents),
-        );
+        let app = Router::new().route("/api/v1/agents", get(agents::list_agents));
         let response = app
             .oneshot(
                 Request::builder()

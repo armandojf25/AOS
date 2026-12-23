@@ -6,8 +6,8 @@ Provides:
 - Sandbox interface for running WASM modules
 """
 
-from src.plugins.types import PluginManifest, PluginResult
 from src.plugins.registry import PluginRegistry
 from src.plugins.sandbox import PluginSandbox
+from src.plugins.types import PluginManifest, PluginResult
 
-__all__ = ["PluginManifest", "PluginResult", "PluginRegistry", "PluginSandbox"]
+__all__ = ["PluginManifest", "PluginRegistry", "PluginResult", "PluginSandbox"]

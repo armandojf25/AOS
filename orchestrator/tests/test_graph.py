@@ -1,12 +1,10 @@
 """End-to-end tests for the orchestration graph."""
 
 import pytest
-
 from langgraph.types import Send
 
 from src.graph import build_graph, compile_graph, route_to_specialists, should_continue_or_complete
-from src.state import ReviewFeedback, TaskResult
-
+from src.state import ReviewFeedback
 
 # --- Unit tests for routing functions ---
 
@@ -95,21 +93,24 @@ def test_compile_graph_without_checkpointer():
 @pytest.fixture(autouse=True)
 def force_mock_mode(monkeypatch):
     """Force mock mode and reset reviewer counter for each test."""
-    monkeypatch.setattr("src.models.settings.mock_mode", True)
+    monkeypatch.setattr("src.config.settings.mock_mode", True)
     from src.models import MockChatModel
+
     MockChatModel._review_call_count = 0
 
 
 async def test_e2e_research_query():
     """Full graph execution for a research query."""
     app = compile_graph()
-    result = await app.ainvoke({
-        "query": "What are the latest trends in AI agent orchestration?",
-        "task_results": [],
-        "iteration": 0,
-        "max_iterations": 3,
-        "status": "planning",
-    })
+    result = await app.ainvoke(
+        {
+            "query": "What are the latest trends in AI agent orchestration?",
+            "task_results": [],
+            "iteration": 0,
+            "max_iterations": 3,
+            "status": "planning",
+        }
+    )
 
     assert result["status"] == "completed"
     assert result["final_output"]
@@ -120,13 +121,15 @@ async def test_e2e_research_query():
 async def test_e2e_coding_query():
     """Full graph execution for a coding query."""
     app = compile_graph()
-    result = await app.ainvoke({
-        "query": "Implement a function to sort a list",
-        "task_results": [],
-        "iteration": 0,
-        "max_iterations": 3,
-        "status": "planning",
-    })
+    result = await app.ainvoke(
+        {
+            "query": "Implement a function to sort a list",
+            "task_results": [],
+            "iteration": 0,
+            "max_iterations": 3,
+            "status": "planning",
+        }
+    )
 
     assert result["status"] == "completed"
     assert result["final_output"]
@@ -136,13 +139,15 @@ async def test_e2e_coding_query():
 async def test_e2e_has_review():
     """Graph produces review feedback."""
     app = compile_graph()
-    result = await app.ainvoke({
-        "query": "Research and write about cloud computing",
-        "task_results": [],
-        "iteration": 0,
-        "max_iterations": 3,
-        "status": "planning",
-    })
+    result = await app.ainvoke(
+        {
+            "query": "Research and write about cloud computing",
+            "task_results": [],
+            "iteration": 0,
+            "max_iterations": 3,
+            "status": "planning",
+        }
+    )
 
     assert result.get("review") is not None
     assert isinstance(result["review"], ReviewFeedback)
@@ -151,13 +156,15 @@ async def test_e2e_has_review():
 async def test_e2e_iteration_count():
     """Verify iteration tracking works."""
     app = compile_graph()
-    result = await app.ainvoke({
-        "query": "Simple test query",
-        "task_results": [],
-        "iteration": 0,
-        "max_iterations": 1,
-        "status": "planning",
-    })
+    result = await app.ainvoke(
+        {
+            "query": "Simple test query",
+            "task_results": [],
+            "iteration": 0,
+            "max_iterations": 1,
+            "status": "planning",
+        }
+    )
 
     assert result["status"] == "completed"
     assert result["iteration"] >= 1
@@ -166,13 +173,15 @@ async def test_e2e_iteration_count():
 async def test_e2e_assigned_agents_tracked():
     """Supervisor records which agents were assigned."""
     app = compile_graph()
-    result = await app.ainvoke({
-        "query": "Research the history of programming languages",
-        "task_results": [],
-        "iteration": 0,
-        "max_iterations": 3,
-        "status": "planning",
-    })
+    result = await app.ainvoke(
+        {
+            "query": "Research the history of programming languages",
+            "task_results": [],
+            "iteration": 0,
+            "max_iterations": 3,
+            "status": "planning",
+        }
+    )
 
     assert "assigned_agents" in result
     assert len(result["assigned_agents"]) >= 1
@@ -183,16 +192,19 @@ async def test_e2e_assigned_agents_tracked():
 async def test_e2e_review_loop_iterates():
     """The reviewer rejects first, loops, then approves on the second pass."""
     from src.models import MockChatModel
+
     MockChatModel._review_call_count = 0
 
     app = compile_graph()
-    result = await app.ainvoke({
-        "query": "Research quantum computing advances",
-        "task_results": [],
-        "iteration": 0,
-        "max_iterations": 5,
-        "status": "planning",
-    })
+    result = await app.ainvoke(
+        {
+            "query": "Research quantum computing advances",
+            "task_results": [],
+            "iteration": 0,
+            "max_iterations": 5,
+            "status": "planning",
+        }
+    )
 
     assert result["status"] == "completed"
     assert result["iteration"] >= 2
@@ -202,16 +214,19 @@ async def test_e2e_review_loop_iterates():
 async def test_e2e_max_iterations_forces_completion():
     """Max iterations force completion even if reviewer keeps rejecting."""
     from src.models import MockChatModel
+
     MockChatModel._review_call_count = -1000
 
     app = compile_graph()
-    result = await app.ainvoke({
-        "query": "Simple query",
-        "task_results": [],
-        "iteration": 0,
-        "max_iterations": 1,
-        "status": "planning",
-    })
+    result = await app.ainvoke(
+        {
+            "query": "Simple query",
+            "task_results": [],
+            "iteration": 0,
+            "max_iterations": 1,
+            "status": "planning",
+        }
+    )
 
     assert result["status"] == "completed"
     assert result["iteration"] >= 1
@@ -226,8 +241,9 @@ async def test_e2e_checkpoint_resume():
 @pytest.mark.xfail(reason="flaky with concurrent mock reviewer state")
 async def test_e2e_parallel_runs_isolated():
     """Two concurrent graph runs should not share reviewer state."""
-    from src.models import MockChatModel
     import asyncio
+
+    from src.models import MockChatModel
 
     MockChatModel._review_call_count = 0
     app = compile_graph()

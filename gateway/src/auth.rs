@@ -8,13 +8,13 @@
 //! and `exp` (expiration) claims.
 
 use axum::{
+    Json,
     extract::Request,
-    http::{header, StatusCode},
+    http::{StatusCode, header},
     middleware::Next,
     response::{IntoResponse, Response},
-    Json,
 };
-use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
+use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation, decode, encode};
 use serde::{Deserialize, Serialize};
 
 use crate::error::ApiErrorBody;
@@ -35,7 +35,9 @@ pub struct Claims {
 /// Read the JWT secret from the environment. Returns `None` when unset,
 /// which disables authentication (local dev mode).
 fn jwt_secret() -> Option<String> {
-    std::env::var("AOS_JWT_SECRET").ok().filter(|s| !s.is_empty())
+    std::env::var("AOS_JWT_SECRET")
+        .ok()
+        .filter(|s| !s.is_empty())
 }
 
 /// Axum middleware: validates JWT on `/api/v1/*` routes.
@@ -46,10 +48,7 @@ pub async fn require_auth(request: Request, next: Next) -> Response {
     let path = request.uri().path();
 
     // Always allow health, docs, and swagger
-    if path == "/health"
-        || path.starts_with("/swagger-ui")
-        || path.starts_with("/api-docs")
-    {
+    if path == "/health" || path.starts_with("/swagger-ui") || path.starts_with("/api-docs") {
         return next.run(request).await;
     }
 
@@ -87,7 +86,11 @@ pub async fn require_auth(request: Request, next: Next) -> Response {
     let mut validation = Validation::default();
     validation.set_audience(&["aos-gateway"]);
 
-    match decode::<Claims>(token, &DecodingKey::from_secret(secret.as_bytes()), &validation) {
+    match decode::<Claims>(
+        token,
+        &DecodingKey::from_secret(secret.as_bytes()),
+        &validation,
+    ) {
         Ok(_token_data) => next.run(request).await,
         Err(e) => (
             StatusCode::UNAUTHORIZED,

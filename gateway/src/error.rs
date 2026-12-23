@@ -1,9 +1,9 @@
 //! Gateway error types. Maps domain errors to HTTP status codes.
 
 use axum::{
+    Json,
     http::StatusCode,
     response::{IntoResponse, Response},
-    Json,
 };
 use serde::Serialize;
 use utoipa::ToSchema;

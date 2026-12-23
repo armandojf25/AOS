@@ -6,6 +6,6 @@ Stateless JSON-RPC over HTTP (Streamable HTTP transport).
 """
 
 from src.mcp.server import MCPServer
-from src.mcp.types import MCPRequest, MCPResponse, MCPTool, MCPResource
+from src.mcp.types import MCPRequest, MCPResource, MCPResponse, MCPTool
 
-__all__ = ["MCPServer", "MCPRequest", "MCPResponse", "MCPTool", "MCPResource"]
+__all__ = ["MCPRequest", "MCPResource", "MCPResponse", "MCPServer", "MCPTool"]

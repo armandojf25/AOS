@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import operator
 from dataclasses import dataclass, field
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, TypedDict
 
 from langchain_core.messages import BaseMessage
 from langgraph.graph import add_messages
@@ -21,9 +20,7 @@ class TaskResult:
     metadata: dict[str, Any] = field(default_factory=dict)
 
 
-def merge_task_results(
-    existing: list[TaskResult], new: list[TaskResult]
-) -> list[TaskResult]:
+def merge_task_results(existing: list[TaskResult], new: list[TaskResult]) -> list[TaskResult]:
     """Reducer: append new task results to existing ones."""
     return existing + new
 
@@ -48,9 +45,6 @@ class GraphState:
     """
 
     pass
-
-
-from typing import TypedDict
 
 
 class AgentState(TypedDict, total=False):

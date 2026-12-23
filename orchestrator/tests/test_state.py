@@ -1,6 +1,6 @@
 """Tests for graph state types."""
 
-from src.state import AgentState, ReviewFeedback, TaskResult, merge_task_results
+from src.state import ReviewFeedback, TaskResult, merge_task_results
 
 
 def test_task_result_creation():

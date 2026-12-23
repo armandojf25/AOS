@@ -9,6 +9,7 @@ TODO: load provider chain from infra/providers.toml instead of hardcoding
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from dataclasses import dataclass, field
 from enum import Enum
@@ -56,10 +57,8 @@ class ProviderHealth:
     def is_available(self) -> bool:
         """Check if provider is available (circuit breaker not open)."""
         if self.status == ProviderStatus.DOWN:
-            if time.time() < self.circuit_open_until:
-                return False
-            # Half-open: allow one retry
-            return True
+            # Half-open: allow retry once cooldown expires
+            return time.time() >= self.circuit_open_until
         return True
 
     def record_success(self) -> None:
@@ -74,9 +73,7 @@ class ProviderHealth:
         if self.consecutive_failures >= 3:
             self.status = ProviderStatus.DOWN
             self.circuit_open_until = time.time() + 60  # 60s circuit breaker
-            logger.warning(
-                "Provider circuit breaker OPEN (3 consecutive failures, cooldown 60s)"
-            )
+            logger.warning("Provider circuit breaker OPEN (3 consecutive failures, cooldown 60s)")
         elif self.consecutive_failures >= 1:
             self.status = ProviderStatus.DEGRADED
 
@@ -143,7 +140,9 @@ class ProviderManager:
                 return None
             from langchain_openai import ChatOpenAI
 
-            return ChatOpenAI(model=provider.model, api_key=key, temperature=0, timeout=provider.timeout)
+            return ChatOpenAI(
+                model=provider.model, api_key=key, temperature=0, timeout=provider.timeout
+            )
 
         if provider.name == "anthropic":
             key = os.environ.get(provider.api_key_env, "") or settings.anthropic_api_key
@@ -152,7 +151,9 @@ class ProviderManager:
             try:
                 from langchain_community.chat_models import ChatAnthropic
 
-                return ChatAnthropic(model=provider.model, api_key=key, temperature=0, timeout=provider.timeout)
+                return ChatAnthropic(
+                    model=provider.model, api_key=key, temperature=0, timeout=provider.timeout
+                )
             except ImportError:
                 logger.warning("langchain-anthropic not installed, skipping Anthropic provider")
                 return None
@@ -255,8 +256,6 @@ class ProviderManager:
 
 
 # Thread-safe global singleton
-import threading
-
 _manager: ProviderManager | None = None
 _manager_lock = threading.Lock()
 

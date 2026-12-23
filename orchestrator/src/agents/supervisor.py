@@ -25,7 +25,8 @@ Respond with a JSON object containing:
 - "agents": list of agent names to dispatch (from the available list)
 - "reasoning": brief explanation of your routing decision
 
-Example: {"agents": ["researcher", "writer"], "reasoning": "Need to research the topic first, then synthesize a report."}
+Example:
+{"agents": ["researcher", "writer"], "reasoning": "Research first, then synthesize."}
 
 Only use the agents that are needed. Be efficient.
 """

@@ -75,9 +75,7 @@ impl AgentEvent {
 pub async fn publish_event(client: &Client, event: &AgentEvent) -> Result<()> {
     let subject = event.subject();
     let payload = serde_json::to_vec(event)?;
-    client
-        .publish(subject.clone(), payload.into())
-        .await?;
+    client.publish(subject.clone(), payload.into()).await?;
     debug!(subject = %subject, "Published event");
     Ok(())
 }

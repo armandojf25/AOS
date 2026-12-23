@@ -7,6 +7,6 @@ Provides:
 """
 
 from src.replay.engine import ReplayEngine
-from src.replay.types import Checkpoint, ReplayResult, ComparisonReport
+from src.replay.types import Checkpoint, ComparisonReport, ReplayResult
 
-__all__ = ["ReplayEngine", "Checkpoint", "ReplayResult", "ComparisonReport"]
+__all__ = ["Checkpoint", "ComparisonReport", "ReplayEngine", "ReplayResult"]

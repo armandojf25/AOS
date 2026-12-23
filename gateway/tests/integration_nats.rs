@@ -19,13 +19,10 @@ fn nats_url() -> String {
 /// Try to connect to NATS. Returns None if the server is unreachable,
 /// allowing tests to be skipped gracefully.
 async fn try_connect() -> Option<async_nats::Client> {
-    tokio::time::timeout(
-        Duration::from_secs(2),
-        async_nats::connect(&nats_url()),
-    )
-    .await
-    .ok()?
-    .ok()
+    tokio::time::timeout(Duration::from_secs(2), async_nats::connect(&nats_url()))
+        .await
+        .ok()?
+        .ok()
 }
 
 /// Helper macro: skip the test if NATS is not reachable.
@@ -116,8 +113,7 @@ async fn nats_publish_and_consume_via_jetstream() {
         .expect("message")
         .expect("msg result");
 
-    let received: serde_json::Value =
-        serde_json::from_slice(&msg.payload).expect("parse payload");
+    let received: serde_json::Value = serde_json::from_slice(&msg.payload).expect("parse payload");
     assert_eq!(received["task_id"], "test-task-001");
     assert_eq!(received["query"], "integration test query");
 
@@ -157,8 +153,7 @@ async fn nats_kv_put_get_delete() {
     // Get it back
     let entry = kv.get("task.kv-test").await.expect("get");
     assert!(entry.is_some());
-    let value: serde_json::Value =
-        serde_json::from_slice(&entry.unwrap()).expect("parse");
+    let value: serde_json::Value = serde_json::from_slice(&entry.unwrap()).expect("parse");
     assert_eq!(value["status"], "pending");
 
     // Update
@@ -168,8 +163,7 @@ async fn nats_kv_put_get_delete() {
         .expect("update");
 
     let entry = kv.get("task.kv-test").await.expect("get after update");
-    let value: serde_json::Value =
-        serde_json::from_slice(&entry.unwrap()).expect("parse");
+    let value: serde_json::Value = serde_json::from_slice(&entry.unwrap()).expect("parse");
     assert_eq!(value["status"], "completed");
 
     // Delete
@@ -199,7 +193,10 @@ async fn nats_kv_revision_based_cas() {
         .expect("create kv");
 
     // Create initial value
-    let rev = kv.create("counter", b"0".to_vec().into()).await.expect("create");
+    let rev = kv
+        .create("counter", b"0".to_vec().into())
+        .await
+        .expect("create");
     assert!(rev > 0);
 
     // CAS update with correct revision succeeds
@@ -234,7 +231,10 @@ async fn nats_pubsub_event_routing() {
         "timestamp": "2026-12-21T00:00:00Z",
     });
     client
-        .publish("events.test.created", serde_json::to_vec(&event).unwrap().into())
+        .publish(
+            "events.test.created",
+            serde_json::to_vec(&event).unwrap().into(),
+        )
         .await
         .expect("publish");
 
@@ -244,8 +244,7 @@ async fn nats_pubsub_event_routing() {
         .expect("timeout")
         .expect("message");
 
-    let received: serde_json::Value =
-        serde_json::from_slice(&msg.payload).expect("parse");
+    let received: serde_json::Value = serde_json::from_slice(&msg.payload).expect("parse");
     assert_eq!(received["task_id"], "pubsub-test");
     assert_eq!(received["type"], "task.created");
 }
@@ -257,7 +256,10 @@ async fn app_state_connects_and_creates_buckets() {
     let _ = require_nats!();
 
     let result = aos_gateway::state::AppState::new(&nats_url()).await;
-    assert!(result.is_ok(), "AppState::new should succeed with live NATS");
+    assert!(
+        result.is_ok(),
+        "AppState::new should succeed with live NATS"
+    );
 
     let state = result.unwrap();
 

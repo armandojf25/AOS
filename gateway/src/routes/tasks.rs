@@ -1,13 +1,13 @@
 //! Task management endpoints: create, get status, stream events.
 
 use axum::{
+    Json,
     extract::{Path, State},
     http::StatusCode,
     response::{
-        sse::{Event, KeepAlive, Sse},
         IntoResponse,
+        sse::{Event, KeepAlive, Sse},
     },
-    Json,
 };
 use futures::stream::Stream;
 use serde::{Deserialize, Serialize};
@@ -93,7 +93,8 @@ pub async fn create_task(
         "metadata": body.metadata,
     });
 
-    let payload_bytes = serde_json::to_vec(&payload).map_err(|e| ApiError::Internal(e.to_string()))?;
+    let payload_bytes =
+        serde_json::to_vec(&payload).map_err(|e| ApiError::Internal(e.to_string()))?;
 
     // Seed initial task state in NATS KV so GET can find it immediately
     let initial_state = serde_json::json!({
@@ -158,14 +159,10 @@ pub async fn get_task(
 ) -> Result<Json<TaskStatusResponse>, ApiError> {
     let key = format!("task.{task_id}");
 
-    let entry = state
-        .kv_tasks
-        .get(&key)
-        .await
-        .map_err(|e| {
-            warn!(task_id = %task_id, error = %e, "KV lookup failed");
-            ApiError::TaskNotFound(task_id.clone())
-        })?;
+    let entry = state.kv_tasks.get(&key).await.map_err(|e| {
+        warn!(task_id = %task_id, error = %e, "KV lookup failed");
+        ApiError::TaskNotFound(task_id.clone())
+    })?;
 
     match entry {
         Some(value) => {
@@ -174,10 +171,7 @@ pub async fn get_task(
 
             Ok(Json(TaskStatusResponse {
                 task_id,
-                status: parsed["status"]
-                    .as_str()
-                    .unwrap_or("unknown")
-                    .to_string(),
+                status: parsed["status"].as_str().unwrap_or("unknown").to_string(),
                 output: parsed["output"].as_str().map(String::from),
                 error: parsed["error"].as_str().map(String::from),
                 worker_id: parsed["worker_id"].as_str().map(String::from),

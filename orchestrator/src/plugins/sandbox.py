@@ -9,8 +9,8 @@ from __future__ import annotations
 import logging
 import time
 
-from src.plugins.types import PluginManifest, PluginResult, PluginStatus
 from src.plugins.registry import PluginRegistry
+from src.plugins.types import PluginManifest, PluginResult, PluginStatus
 
 logger = logging.getLogger(__name__)
 

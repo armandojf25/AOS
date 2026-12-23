@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Callable
 
 logger = logging.getLogger(__name__)
 
@@ -146,10 +146,7 @@ class AgentRegistry:
 
     def find_by_capability(self, capability: str) -> list[RegisteredAgent]:
         """Find agents that have a specific capability."""
-        return [
-            a for a in self._agents.values()
-            if capability in a.capabilities and a.is_healthy
-        ]
+        return [a for a in self._agents.values() if capability in a.capabilities and a.is_healthy]
 
     def get_best_instance(self, name: str) -> RegisteredAgent | None:
         """Get the best available instance of a named agent.

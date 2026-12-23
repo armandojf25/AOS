@@ -76,7 +76,12 @@ class EvalResult:
             "assigned_agents": self.assigned_agents,
             "expected_agents": self.task.expected_agents,
             "grades": [
-                {"grader": g.grader_name, "grade": g.grade.value, "score": g.score, "reasoning": g.reasoning}
+                {
+                    "grader": g.grader_name,
+                    "grade": g.grade.value,
+                    "score": g.score,
+                    "reasoning": g.reasoning,
+                }
                 for g in self.grades
             ],
             "error": self.error,

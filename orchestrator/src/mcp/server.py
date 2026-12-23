@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import uuid
 from typing import Any
 
 from src.mcp.types import MCPRequest, MCPResource, MCPResponse, MCPTool
@@ -24,7 +23,7 @@ SERVER_VERSION = "0.1.0"
 AGENT_TOOLS: list[MCPTool] = [
     MCPTool(
         name="research_agent",
-        description="Investigates a topic using web search and analysis. Returns structured findings.",
+        description="Investigates a topic using web search and analysis.",
         input_schema={
             "type": "object",
             "properties": {
@@ -68,7 +67,7 @@ AGENT_TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="orchestrate",
-        description="Run the full multi-agent orchestration pipeline. The supervisor analyzes the query and assigns specialists.",
+        description="Run the full multi-agent orchestration pipeline.",
         input_schema={
             "type": "object",
             "properties": {
@@ -159,10 +158,9 @@ class MCPServer:
 
                 if loop and loop.is_running():
                     import concurrent.futures
+
                     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-                        result = pool.submit(
-                            asyncio.run, async_handler(request.params)
-                        ).result()
+                        result = pool.submit(asyncio.run, async_handler(request.params)).result()
                 else:
                     result = asyncio.run(async_handler(request.params))
 
@@ -215,13 +213,15 @@ class MCPServer:
         from src.graph import compile_graph
 
         graph = compile_graph()
-        state = await graph.ainvoke({
-            "query": query,
-            "task_results": [],
-            "iteration": 0,
-            "max_iterations": arguments.get("max_iterations", 3),
-            "status": "planning",
-        })
+        state = await graph.ainvoke(
+            {
+                "query": query,
+                "task_results": [],
+                "iteration": 0,
+                "max_iterations": arguments.get("max_iterations", 3),
+                "status": "planning",
+            }
+        )
 
         output = state.get("final_output", "No output produced.")
         status = state.get("status", "unknown")

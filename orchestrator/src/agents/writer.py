@@ -44,8 +44,7 @@ async def writer_node(state: AgentState) -> dict:
         SystemMessage(content=WRITER_PROMPT),
         HumanMessage(
             content=(
-                f"Write a clear response for: {query}\n\n"
-                f"Context from other agents:\n{context}"
+                f"Write a clear response for: {query}\n\nContext from other agents:\n{context}"
             )
         ),
     ]

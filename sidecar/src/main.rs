@@ -5,11 +5,11 @@ mod ipc;
 mod nats_setup;
 
 use anyhow::Result;
-use async_nats::jetstream::consumer::PullConsumer;
 use async_nats::Client;
+use async_nats::jetstream::consumer::PullConsumer;
 use futures::StreamExt;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 use tracing::{error, info, warn};
 
@@ -99,7 +99,8 @@ async fn main() -> Result<()> {
     }
 
     // Mark worker as offline in KV
-    let _ = kv.config
+    let _ = kv
+        .config
         .put(
             "worker.active",
             serde_json::json!({"worker_id": worker_id, "status": "offline"})
@@ -187,7 +188,10 @@ async fn worker_loop(consumer: PullConsumer, state: Arc<WorkerState>) -> Result<
                         .collect()
                 })
                 .unwrap_or_default(),
-            metadata: payload.get("metadata").cloned().unwrap_or(serde_json::json!({})),
+            metadata: payload
+                .get("metadata")
+                .cloned()
+                .unwrap_or(serde_json::json!({})),
         };
 
         // Try to send to Python adapter
@@ -259,7 +263,9 @@ async fn worker_loop(consumer: PullConsumer, state: Arc<WorkerState>) -> Result<
                     },
                 )
                 .await;
-                msg.ack_with(async_nats::jetstream::AckKind::Nak(None)).await.map_err(|e| anyhow::anyhow!("{e}"))?;
+                msg.ack_with(async_nats::jetstream::AckKind::Nak(None))
+                    .await
+                    .map_err(|e| anyhow::anyhow!("{e}"))?;
             }
         }
     }
@@ -303,8 +309,8 @@ async fn accumulate_cost(
                 // We need the entry with revision — use entry() for that
                 match state.kv_costs.entry("totals").await {
                     Ok(Some(entry)) => {
-                        let parsed: serde_json::Value =
-                            serde_json::from_slice(&entry.value).unwrap_or(serde_json::json!({
+                        let parsed: serde_json::Value = serde_json::from_slice(&entry.value)
+                            .unwrap_or(serde_json::json!({
                                 "total_cost_usd": 0.0,
                                 "total_input_tokens": 0,
                                 "total_output_tokens": 0,
@@ -360,7 +366,9 @@ async fn accumulate_cost(
             tokio::time::sleep(std::time::Duration::from_millis(10 * (attempt + 1))).await;
         } else {
             error!("Failed to accumulate cost after retries");
-            return Err(anyhow::anyhow!("cost accumulation CAS failed after 5 attempts"));
+            return Err(anyhow::anyhow!(
+                "cost accumulation CAS failed after 5 attempts"
+            ));
         }
     }
 

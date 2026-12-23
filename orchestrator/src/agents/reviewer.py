@@ -41,7 +41,9 @@ async def reviewer_node(state: AgentState) -> dict:
         status = "SUCCESS" if result.success else f"FAILED: {result.error}"
         results_summary.append(f"[{result.agent}] ({status}):\n{result.content}")
 
-    all_results = "\n\n---\n\n".join(results_summary) if results_summary else "No results to review."
+    all_results = (
+        "\n\n---\n\n".join(results_summary) if results_summary else "No results to review."
+    )
 
     messages = [
         SystemMessage(content=REVIEWER_PROMPT),

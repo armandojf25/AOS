@@ -2,8 +2,8 @@
 //!
 //! TODO: add a connection pool / reconnect logic if NATS drops
 
-use async_nats::jetstream::kv;
 use async_nats::Client;
+use async_nats::jetstream::kv;
 use std::sync::Arc;
 use tracing::info;
 

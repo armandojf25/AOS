@@ -4,14 +4,14 @@ import time
 
 import pytest
 
-from src.memory.working import MemoryEntry, WorkingMemory
-from src.memory.semantic import SemanticMemory, SemanticEntry
 from src.memory.manager import MemoryManager
+from src.memory.semantic import SemanticMemory
+from src.memory.working import WorkingMemory
 
 
 @pytest.fixture(autouse=True)
 def mock_mode(monkeypatch):
-    monkeypatch.setattr("src.models.settings.mock_mode", True)
+    monkeypatch.setattr("src.config.settings.mock_mode", True)
 
 
 # --- Working Memory Tests ---
